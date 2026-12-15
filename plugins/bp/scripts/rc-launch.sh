@@ -2,7 +2,7 @@
 # Launch a detached tmux session running `claude --remote-control` in a directory,
 # wait for it to come up (answering the one-time folder-trust prompt), capture
 # the session's claude.ai URL, and optionally type an opening prompt into it.
-# The shared implementation behind /worktree-start's `rc` mode, /remote-start,
+# The shared implementation behind /bp:worktree-start's `rc` mode, /remote-start,
 # and any remote spawner that starts sessions on this machine.
 #
 #   OUT="$(rc-launch.sh DIR SESSION-NAME)" || RC=$?
@@ -83,7 +83,7 @@
 #       5 = launched and the URL is good, but the task was not submitted.
 #           Deliberately NOT folded into 4: 4 means "don't hand the user a
 #           link", 5 means "the link is fine, the session is just empty", and
-#           /remote-start and /worktree-start both already document 4 as the
+#           /remote-start and /bp:worktree-start both already document 4 as the
 #           former. RC_SEEDED says which half failed. Session LEFT RUNNING.
 #           Unreachable unless --task was passed.
 #

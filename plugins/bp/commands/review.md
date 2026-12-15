@@ -171,11 +171,15 @@ shown to the user, so a URL it prints is a URL nobody sees; and the server must 
 you can keep clicking when the review is done.
 
 Bring the app up with the **project's own run step** — prefer the repo's `/run` skill or its documented
-dev command over `$WEB_DEV_CMD`, which is only a guess. **One server, auth OFF, bound to `0.0.0.0`**,
-started in the background:
+dev command over `$WEB_DEV_CMD`, which is only a guess. **One server, auth OFF**, started in the background —
+bound to `0.0.0.0` **only when this machine is reached from another one** — `DEV_BASE_URL` is set
+(the environment, `.env` or `.env.local`) or the config names an `ssh_remote_host` — otherwise to `127.0.0.1`. An auth-off app on every interface of a laptop is open to its
+whole network:
 
 ```bash
-AUTH_ENABLED=false <dev command> --hostname 0.0.0.0 --port <port>
+HOST=127.0.0.1; eval "$("$SCRIPTS/config.sh" 2>/dev/null)" || true
+{ [ -n "${CC_SSH_REMOTE_HOST:-}" ] || [ -n "${DEV_BASE_URL:-}" ] || grep -qs '^DEV_BASE_URL=' "$WORKDIR/.env" "$WORKDIR/.env.local"; } && HOST=0.0.0.0
+AUTH_ENABLED=false <dev command> --hostname "$HOST" --port <port>
 ```
 
 One server, not two: **Next 16 refuses a second dev server from the same directory**, and a second one

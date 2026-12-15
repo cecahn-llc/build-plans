@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The per-plan merge lock — the one implementation. Anything that moves a plan branch takes it: a sprint's
-# self-merge (plan-merge.sh), a lane's fork refreshing the plan branch (plan-execute.sh), and /issue-start's
+# self-merge (plan-merge.sh), a lane's fork refreshing the plan branch (plan-execute.sh), and /bp:issue-start's
 # plan-route refresh push. A push inside another's check-then-merge window would put code under a review
 # that never saw it (#110; plan 1's lanes ADR).
 #

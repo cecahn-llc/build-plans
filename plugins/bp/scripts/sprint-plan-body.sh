@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A sprint's implementation plan lives in its sprint issue's body, under the batch (#150; plan 2's ADR "the
-# sprint issue is the sprint's plan"). /issue-start writes it there in sprint mode — never a plan comment —
+# sprint issue is the sprint's plan"). /bp:issue-start writes it there in sprint mode — never a plan comment —
 # and a re-plan replaces it in place; GitHub's edit history is the trail. Single issues and sub-issues keep
 # their bodies as problem statements, with the plan as a comment.
 #

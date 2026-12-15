@@ -137,14 +137,18 @@ Bring the app up with the **project's own run step** — don't reinvent per-repo
   with auth disabled (today's flag), or a pre-authenticated browser session if one exists. The browser
   pass never logs in itself. A criterion behind a login the running session can't pass is **not covered**
   (Step 4), not a failure to work around.
-- **Run ONE server, with auth OFF, bound to `0.0.0.0` — and give the user its URL.** This is the
+- **Run ONE server, with auth OFF — and give the user its URL.** Bind it to `0.0.0.0` only when this
+  machine is reached from another one — `DEV_BASE_URL` is set (the environment, `.env` or `.env.local`)
+  or the config names an `ssh_remote_host`; otherwise to `127.0.0.1`, since an auth-off app on every interface of a laptop is open to its whole network. This is the
   default; don't stand up a second server for automation. Two reasons it has to be one:
   **Next 16 refuses a second dev server from the same directory**, and a second one would leave the
   user testing different state from the one the evidence came from. Auth-off is what makes the run
   possible at all — a real sign-in wall (Google OAuth) is not automatable, and staging-only test-login
   routes answer 404 in dev by design.
   ```bash
-  AUTH_ENABLED=false <dev command> --hostname 0.0.0.0 --port <port>
+  HOST=127.0.0.1; eval "$("$SCRIPTS/config.sh" 2>/dev/null)" || true
+  { [ -n "${CC_SSH_REMOTE_HOST:-}" ] || [ -n "${DEV_BASE_URL:-}" ] || grep -qs '^DEV_BASE_URL=' "$WORKDIR/.env" "$WORKDIR/.env.local"; } && HOST=0.0.0.0
+  AUTH_ENABLED=false <dev command> --hostname "$HOST" --port <port>
   ```
   Playwright reaches it on `http://localhost:<port>`; the user reaches the same server on the
   `DEV_BASE_URL` host + port (read `DEV_BASE_URL` from the project's `.env`; fall back to whatever host

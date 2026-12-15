@@ -16,7 +16,7 @@
 #   ssh_remote_host  optional; Remote-SSH host for `open --make-launchers`. Absent = local mode.
 #   capabilities     optional; what this machine has switched on. Every key absent = off, so a
 #                    command never assumes a service it wasn't told about:
-#     .screenshots     r2 | local | none (default local) — where /review's browser shots go: uploaded
+#     .screenshots     r2 | local | none (default local) — where /bp:review's browser shots go: uploaded
 #                      to R2 (the repo's R2_* env), kept on disk and named by path, or not taken.
 #     .previews        cloudflare | none (default none) — a per-plan preview (plan-env.sh); also needs
 #                      the repo's registry `environments` block. none = sprints merge to the plan's

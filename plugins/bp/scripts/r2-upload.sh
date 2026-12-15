@@ -19,7 +19,7 @@
 # which reads as "R2 not configured" and silently degrades a working setup.
 #
 # Used by /browser-test (uploads each screenshot as it's captured, so the evidence
-# doc carries public URLs) and by /pr (fallback, for images no browser-test produced).
+# doc carries public URLs) and by /bp:pr (fallback, for images no browser-test produced).
 set -euo pipefail
 
 WORKDIR="$PWD"; PREFIX=""; CHECK=0; FILES=()

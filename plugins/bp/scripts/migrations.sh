@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Dev-database migration probe for the sync commands (/latest, /worktree-start, /issue-start).
+# Dev-database migration probe for the sync commands (/bp:latest, /bp:worktree-start, /bp:issue-start).
 #
 #   scripts/lib/migrations.sh check  <workdir> [before-ref]   # report; never mutates a database
 #   scripts/lib/migrations.sh record <workdir>                # stamp the marker AFTER a successful apply
 #
 # WHY THIS EXISTS
 # git moves code between machines; it does not move the database. Every command
-# that brings origin into a work tree (/latest, /worktree-start, /pr-test,
-# /issue-start, /pr) can therefore leave the dev DB behind a teammate's schema —
+# that brings origin into a work tree (/bp:latest, /bp:worktree-start, /pr-test,
+# /bp:issue-start, /bp:pr) can therefore leave the dev DB behind a teammate's schema —
 # which is exactly how dev boxes drift for weeks without anyone noticing. This is
 # the one probe all of those call, so the answer is identical wherever you ask.
 #
 # It reports. It never applies — the apply is always an explicit human yes, run by
 # the command that called this. Migrations mutate a database; that is not a step
-# to take on someone's behalf because they happened to run /latest.
+# to take on someone's behalf because they happened to run /bp:latest.
 #
 # THREE SIGNALS, because any one alone misses real drift:
 #   ARRIVED     migration files that landed in THIS sync (before-ref..HEAD).
@@ -43,7 +43,7 @@
 #
 # Exit: 0 nothing to do · 10 something to apply (or baseline unknown) · 2 misuse.
 # Exit 0 is also the answer for a repo with no `migrations` entry — no database,
-# nothing to say, and /latest on such a repo must stay as quiet as it is today.
+# nothing to say, and /bp:latest on such a repo must stay as quiet as it is today.
 set -uo pipefail
 
 # Resolve target.sh as a SIBLING, not from a repo root. Globally that is
@@ -139,7 +139,7 @@ echo "apply=${APPLY:-<none configured>}"
 PENDING=0
 
 # 1) ARRIVED — what this sync just brought in. Only meaningful when the caller
-#    passed the pre-sync ref; /worktree-start creating a fresh tree has no before.
+#    passed the pre-sync ref; /bp:worktree-start creating a fresh tree has no before.
 if [ -n "$BEFORE" ] && git -C "$WORKDIR" rev-parse -q --verify "$BEFORE^{commit}" >/dev/null 2>&1; then
   ARRIVED="$(git -C "$WORKDIR" diff --name-status "$BEFORE..HEAD" -- "$DIR" 2>/dev/null)"
   if [ -n "$ARRIVED" ]; then

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Who is the Claude session this runs under? Its name and the permission mode it runs in — what
-# /build-plan needs to launch sprints in the same mode, and to suggest the main thread's name
+# /bp:build-plan needs to launch sprints in the same mode, and to suggest the main thread's name
 # (plan 3: the plan's main thread launches and lets go; there is no hub to register).
 #
 #   session-self.sh            # SELF_NAME, SELF_SESSION_ID, SELF_MODE, SELF_MODE_SOURCE, SELF_MODE_OK

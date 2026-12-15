@@ -14,7 +14,7 @@
 # behaves exactly as before. Recognition always needs digits and a dash after the prefix: with a prefix like
 # `feature--plan-`, an ordinary `feature--something` branch must never read as a plan.
 #
-# The plan branch is remote-only by design (/build-plan-create pushes it, /issue-start refreshes it on a
+# The plan branch is remote-only by design (/bp:build-plan-create pushes it, /bp:issue-start refreshes it on a
 # detached checkout), so only refs/remotes/origin counts — a stale local plan branch must never satisfy a
 # lookup. None of these fetch: callers fetch when they need the refs current. processes/build-plans.md §6.
 

@@ -28,7 +28,7 @@
 #   STAGE_BASE_SHA                    — the base ref's tip now (a lane compares it with the review's)
 #   STAGE_REVIEW_BASE_SHA             — the base's tip the current review recorded (`base_sha:`), or empty
 #   STAGE_BASE_MOVED    (1: a review exists, recorded a base_sha, and the base has moved since — the
-#                        merge race: sync, re-review, /pr again)
+#                        merge race: sync, re-review, /bp:pr again)
 #   STAGE_MERGE_BASE                  — merge-base SHA of STAGE_BASE and the branch
 #   STAGE_PLAN_DOC STAGE_HAS_PLAN
 #   STAGE_REVIEW_DOC STAGE_HAS_REVIEW STAGE_REVIEW_SHA STAGE_REVIEW_FRESH
@@ -149,7 +149,7 @@ CACHE_FILE="${CC_STAGE_CACHE:-$WORKDIR/tmp/stage.env}"   # the runner passes its
 # query and is dropped from the key; `--plan none` changes the answer and stays in it.
 mt() { [ -f "$1" ] && date -r "$1" +%s 2>/dev/null || echo 0; }   # date -r: the same on BSD and GNU
 # The plan doc and the run's receipts (tmp/plans/<issue>-*.md, tmp/runs/<issue>.*) are in it too: a cached
-# "no plan" outlived a posted plan by up to 30 minutes and kept the runner prompting /issue-start (#146).
+# "no plan" outlived a posted plan by up to 30 minutes and kept the runner prompting /bp:issue-start (#146).
 pm() { [ -n "$ISSUE" ] || { echo 0; return; }; ls -1 "$WORKDIR/tmp/plans/$ISSUE"-*.md "$WORKDIR/tmp/runs/$ISSUE".* 2>/dev/null | while read -r f; do printf '%s:%s ' "$f" "$(mt "$f")"; done | shasum | cut -c1-8; }
 CACHE_KEY="$BRANCH@$( [ -n "$REF" ] && g rev-parse "$REF" 2>/dev/null || echo none) $(printf '%s' "$ARGS_KEY" | sed -E 's/(^| )--(cache|refresh)( |$)/ /g; s/(^| )--plan(=| )[0-9]+/ /g; s/  +/ /g; s/^ //; s/ $//') r$(mt "$WORKDIR/tmp/reviews/$BRANCH.md") b$(mt "$WORKDIR/tmp/browser-tests/$BRANCH.md") p$(pm) o$(g for-each-ref --format='%(objectname)' refs/remotes/origin 2>/dev/null | shasum | cut -c1-12)"
 if [ -n "$CACHE" ] && ! g check-ignore -q tmp/stage.env 2>/dev/null; then CACHE=""; fi
@@ -174,8 +174,8 @@ if [ -n "$BRANCH" ]; then
   if [ -f "$REVIEW_DOC" ]; then
     HAS_REVIEW=1
     REVIEW_SHA="$(grep -m1 '^reviewed_sha:' "$REVIEW_DOC" 2>/dev/null | sed 's/^reviewed_sha:[[:space:]]*//; s/"//g' || true)"
-    # `blocked: true` is written by /review when a policy `block` row matched (processes/review-by-policy.md §2).
-    # /pr treats it as a stop, not a warn. Anything but the literal `true` reads as false.
+    # `blocked: true` is written by /bp:review when a policy `block` row matched (processes/review-by-policy.md §2).
+    # /bp:pr treats it as a stop, not a warn. Anything but the literal `true` reads as false.
     REVIEW_BLOCKED="$(grep -m1 '^blocked:' "$REVIEW_DOC" 2>/dev/null | sed 's/^blocked:[[:space:]]*//; s/"//g' || true)"
     [ "$REVIEW_BLOCKED" = true ] || REVIEW_BLOCKED=false
     # `base_override:` is written only when the review was run with an explicit `--base`. When the doc
@@ -189,7 +189,7 @@ if [ -n "$BRANCH" ]; then
       HEAD_SHA="$(g rev-parse "$REF" 2>/dev/null || true)"
       case "$HEAD_SHA" in "$REVIEW_SHA"*) [ -n "$HEAD_SHA" ] && REVIEW_FRESH=1 ;; esac
     fi
-    # Clean — the state in which /pr may merge a plan-route PR on its own (#100): fresh, not blocked,
+    # Clean — the state in which /bp:pr may merge a plan-route PR on its own (#100): fresh, not blocked,
     # nothing raised, no new class, no short criterion, every criterion verified, scope not narrowed.
     # Counts are the review-by-policy.md §7 frontmatter; a missing count reads as not clean.
     if [ "$REVIEW_FRESH" = 1 ] && [ "$REVIEW_BLOCKED" = false ]; then
@@ -207,7 +207,7 @@ fi
 
 # Browser-test doc — <workdir>/tmp/browser-tests/<branch>.md, current iff tested_sha matches the
 # branch tip. Per-worktree, gitignored — the evidence for the diff living in that work tree. Same
-# freshness shape as the review doc; consumed by /pr as a warn, not a review-blocking stage.
+# freshness shape as the review doc; consumed by /bp:pr as a warn, not a review-blocking stage.
 BROWSER_DOC=""; HAS_BROWSER=0; BROWSER_SHA=""; BROWSER_FRESH=0
 if [ -n "$BRANCH" ]; then
   BROWSER_DOC="$WORKDIR/tmp/browser-tests/$BRANCH.md"
@@ -236,7 +236,7 @@ if [ -n "$BRANCH" ] && [ -n "${TARGET_REPO:-}" ] && command -v gh >/dev/null 2>&
   fi
 fi
 
-# Build plan — which plan the issue is filed into, from its `plan-<id>` label. /build-plan-create
+# Build plan — which plan the issue is filed into, from its `plan-<id>` label. /bp:build-plan-create
 # and a planning run apply the label when they file a sprint and never retroactively, so an
 # issue without one is on the main route by design (branch off main, PR to main) — even alongside
 # a plan. Never inferred from git: a sprint branched while the plan branch still equalled main is
@@ -279,15 +279,15 @@ if [ -z "$PLAN_ID" ] && [ "$PR_STATE" = open ]; then
   PLAN_ID="$(plan_branch_id "$PR_BASE")"   # <prefix><digits>-… only (plan-branch.sh) — never an ordinary branch
 fi
 if [ -n "$PLAN_ID" ]; then PLAN_UNKNOWN=0; fi   # a route read from the PR's base is a known route
-# The plan branch is remote-only by design (/build-plan-create pushes it from origin/main and
-# /issue-start refreshes it on a detached checkout), so only origin/ counts: a local plan branch
+# The plan branch is remote-only by design (/bp:build-plan-create pushes it from origin/main and
+# /bp:issue-start refreshes it on a detached checkout), so only origin/ counts: a local plan branch
 # left behind would satisfy the MISSING guard and then be a PR base GitHub rejects (#91). Deleted
-# when /build-plan-complete completes the plan → empty, and the base is main again.
+# when /bp:build-plan-complete completes the plan → empty, and the base is main again.
 if [ -n "$PLAN_ID" ]; then
   PLAN_BRANCH="$(plan_branch_ref "$WORKDIR" "$PLAN_ID" || true)"
 fi
 # A labelled issue whose plan branch is gone must not fall through to the main route silently —
-# /pr would merge an in-flight sprint into main. Consumers stop on it (a merged sprint is exempt:
+# /bp:pr would merge an in-flight sprint into main. Consumers stop on it (a merged sprint is exempt:
 # the branch is deleted at completion, and nothing is routed anywhere any more).
 PLAN_MISSING=0
 if [ -n "$PLAN_ID" ] && [ -z "$PLAN_BRANCH" ] && [ "$PR_STATE" != merged ]; then PLAN_MISSING=1; fi
@@ -298,7 +298,7 @@ if [ -n "$PLAN_ID" ] && [ -z "$PLAN_BRANCH" ] && [ "$PR_STATE" != merged ]; then
 # the review doc records the merge-base SHA. origin/<branch> if present (a fetched tree), else
 # the local branch, else origin/main. --base REF overrides both — the lane case of #74, a
 # branch forked off another feature branch, is reviewed and PR'd against that branch — and a
-# FRESH review doc's `base:` carries that override forward to /pr and /latest without the flag.
+# FRESH review doc's `base:` carries that override forward to /bp:pr and /bp:latest without the flag.
 BASE_SOURCE=main; BASE_BRANCH=main
 if [ -n "$PLAN_BRANCH" ]; then BASE_SOURCE=plan; BASE_BRANCH="$PLAN_BRANCH"
 elif [ "$PR_STATE" = open ] && [ -n "$PR_BASE" ] && [ "$PR_BASE" != main ] \
@@ -357,7 +357,7 @@ if [ "${COMMITS:-0}" -gt 0 ] && { [ "$HAS_REVIEW" != 1 ] || [ "$REVIEW_FRESH" !=
 ROUTE_STOP=""
 if [ "$PLAN_UNKNOWN" = 1 ]; then ROUTE_STOP="$(route_stop_unknown)"
 elif [ "$PLAN_MISSING" = 1 ]; then
-  ROUTE_STOP="#$ISSUE carries plan-$PLAN_ID but origin has no plan branch — if the plan is active, /build-plan ${TARGET_NAME:-<project>} $PLAN_ID recreates it; if it is complete, remove the label and the issue runs on the main route."
+  ROUTE_STOP="#$ISSUE carries plan-$PLAN_ID but origin has no plan branch — if the plan is active, /bp:build-plan ${TARGET_NAME:-<project>} $PLAN_ID recreates it; if it is complete, remove the label and the issue runs on the main route."
 fi
 
 OUT="$(mktemp "${TMPDIR:-/tmp}/stage-out.XXXXXX")"

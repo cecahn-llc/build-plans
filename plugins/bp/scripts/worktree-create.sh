@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create a git worktree for an issue, a PR, or an explicit branch in a registered
 # project — then symlink the machine-local files it needs and probe the dev
-# database. The shared implementation behind /worktree-start and a remote
+# database. The shared implementation behind /bp:worktree-start and a remote
 # spawner that starts worktrees on this machine.
 #
 #   OUT="$(worktree-create.sh PROJECT NUMBER)" || RC=$?
@@ -20,7 +20,7 @@
 # then issue. Pass the flag when you already know, to skip a `gh` round-trip.
 #
 # BRANCH NAMES are mechanical here: {number}-{kebab-of-title}, capped at 48
-# chars on a word boundary. /worktree-start used to let the model shorten the
+# chars on a word boundary. /bp:worktree-start used to let the model shorten the
 # slug by hand ("Create a more robust skills structure" -> 548-robust-skills-
 # structure); a script cannot make that judgement, so a caller that wants a
 # hand-picked name passes --branch. The {number}- prefix is load-bearing either
@@ -30,8 +30,8 @@
 # label (applied by the build-plan commands when the sprint was filed, never
 # retroactively): then it starts from the plan branch, origin/<prefix><id>-<slug>
 # (`plan/` unless the registry sets plan_branch_prefix),
-# and exit 2 names `/build-plan <id>` when no such branch is on origin.
-# main is NOT merged into the plan branch here — /issue-start does that,
+# and exit 2 names `/bp:build-plan <id>` when no such branch is on origin.
+# main is NOT merged into the plan branch here — /bp:issue-start does that,
 # attended, and pushes; one caller of this script is a remote chat message, which
 # must not push anything.
 #
@@ -48,7 +48,7 @@
 # --find answers "is there already a worktree for this?" without creating one.
 # It exists because a caller that did NOT ask for a worktree still needs to know:
 # git will not check out a branch that a worktree already holds, so seeding
-# /issue-start into the primary checkout for such an issue either errors or —
+# /bp:issue-start into the primary checkout for such an issue either errors or —
 # worse — invents a second branch for it.
 #
 # Exit: 0 = the worktree is ready (whether created now or already present)
@@ -127,7 +127,7 @@ else
   fi
   if [ -z "${BRANCH:-}" ]; then
     # An existing branch for this issue wins over a freshly generated name.
-    # Slugs here are mechanical, but /issue-start and /worktree-start let a model
+    # Slugs here are mechanical, but /bp:issue-start and /bp:worktree-start let a model
     # shorten them by hand — so #9 may already be "9-soft-costs-budget-section"
     # while slugify would say "9-add-soft-costs-as-a-separate-budget". Generating
     # the second one would put a duplicate worktree on a duplicate branch for one
@@ -163,7 +163,7 @@ fi
 # ── Where a new branch starts ────────────────────────────────────────────────
 # Only consulted when a branch is created below (a PR or an existing issue
 # branch has its own history). origin/main, unless the issue is filed into a
-# build plan: then its plan branch, which /build-plan-create pushed when the
+# build plan: then its plan branch, which /bp:build-plan-create pushed when the
 # plan was opened. Resolved before anything is created, so a missing plan branch
 # is a clean exit 2 — the slug is the plan's to choose, never guessed here.
 START="origin/main"
@@ -172,7 +172,7 @@ if [ -n "$PLAN_ID" ]; then
   git -C "$TARGET_PATH" fetch -q origin "+refs/heads/${PFX}*:refs/remotes/origin/${PFX}*" 2>/dev/null || true
   START="$(plan_branch_ref "$TARGET_PATH" "$PLAN_ID" --keep-origin || true)"
   [ -n "$START" ] || {
-    echo "worktree-create: #$NUMBER carries plan-$PLAN_ID but origin has no $(plan_branch_name "$PLAN_ID" '*') branch — if the plan is active, /build-plan $PROJECT $PLAN_ID recreates it from main; if it's complete, remove the label and the issue runs on the main route" >&2
+    echo "worktree-create: #$NUMBER carries plan-$PLAN_ID but origin has no $(plan_branch_name "$PLAN_ID" '*') branch — if the plan is active, /bp:build-plan $PROJECT $PLAN_ID recreates it from main; if it's complete, remove the label and the issue runs on the main route" >&2
     exit 2; }
 fi
 

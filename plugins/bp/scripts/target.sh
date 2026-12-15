@@ -60,11 +60,6 @@ printf 'export TARGET_MEMORY_SLUG=%q\n'     "$(field .memory_slug)"
 # so no command ever parses the URI or decides where docs live: they branch on
 # TARGET_DOCS_BACKEND and address the service named by TARGET_DOCS_SERVER.
 #
-# One MCP server entry per org is the app's deliberate design — the org comes
-# from that entry's DOCS_ORG and there is no call-time selector — so the org
-# fixes the entry name, and with it the `mcp__<server>__*` tool namespace.
-# One org may keep an older, unprefixed entry name (see the case below), which is
-# why this is a lookup and not string concatenation.
 #
 # A repo whose docs live on disk resolves to backend `fs` and the old
 # filesystem route still runs. That is what keeps this working for anyone
@@ -78,7 +73,7 @@ case "$docs_home" in
     [ "$docs_path" = "$docs_rest" ] && docs_path=''   # `docs://org` with no path
     docs_backend=mcp
     case "$docs_org" in
-      *)      docs_server=docs ;;
+      *)      docs_server=docs ;;   # bp: one docs server, named docs
     esac
     ;;
   *)
@@ -98,7 +93,7 @@ printf 'export TARGET_DOCS_SERVER=%q\n'     "$docs_server"
 # required|none — does this repo have a user-visible surface worth demoing in a PR? Profile
 # doesn't predict it (two repos on one profile can differ), so it's per-repo. Absent
 # defaults to "none": a missing field must not silently start gating PRs in a repo nobody
-# classified. /pr asks once and writes it back.
+# classified. /bp:pr asks once and writes it back.
 printf 'export TARGET_DEMO=%q\n'            "$(printf '%s' "$entry" | jq -r '.demo // "none"')"
 # plan_branch_prefix: what every build plan's branch is named after — `<prefix><id>-<slug>`. Absent =
 # `plan/`, today's name, so a repo that never sets it behaves exactly as before. A repo whose own CI keys
@@ -118,7 +113,7 @@ printf 'export TARGET_SYMLINKS=%q\n'        "$(printf '%s' "$entry" | jq -r '(.w
 # migrations: how this repo's DEV database gets caught up with the code that just
 # arrived. git syncs code, never the database, so every sync command probes this
 # (scripts/lib/migrations.sh). Absent/null = no database; the probe then stays
-# silent, which is what keeps /latest on a doc repo as quiet as it is today. The
+# silent, which is what keeps /bp:latest on a doc repo as quiet as it is today. The
 # runners differ per repo in every dimension (drizzle / ecto / wrangler d1), so
 # nothing here is derivable from the profile — same reasoning as `demo`.
 #   dir    migrations directory, repo-relative — the git signal

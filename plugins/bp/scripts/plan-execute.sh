@@ -5,8 +5,8 @@
 # to (rc-launch.sh --plain). The
 # sprint moves ITSELF between stages — its Stop hook (session-hook.sh) asks `stage` what's next and keeps the
 # turn going — and asks the builder in that thread at its stops (plan 3: the plan's main thread launches and
-# lets go). The runner starts the session in the permission mode /build-plan gave it, reopens it
-# when the builder runs /build-plan again (`resume`), and records its spend; it never types into a
+# lets go). The runner starts the session in the permission mode /bp:build-plan gave it, reopens it
+# when the builder runs /bp:build-plan again (`resume`), and records its spend; it never types into a
 # session or drives one (#127), so a run needs no timer. The contract is processes/unattended-runs.md; the
 # decisions behind it plan 1's live Remote Control ADR and plan 3's builder-drives-sprint-threads ADR.
 #
@@ -45,7 +45,7 @@
 # `start` (design the trial); `designing` → `design`, its one stop, where the builder approves the trial design
 # and confirms their homework; `running` → `trial` (play it, write the doc); `open` → `done`, when the runner
 # stops supervising and the session tells the builder in its thread. The builder answers in the doc;
-# /build-plan ticks it. Never a lane.
+# /bp:build-plan ticks it. Never a lane.
 #
 # Plan environments (#114). `init` of a main run ensures the plan's own preview (plan-env.sh ensure — a
 # no-op for a project without an `environments` block); its URL is recorded as .preview_url and handed to
@@ -215,7 +215,7 @@ workdir() { local w; w="$(get '.worktree // empty')"; echo "${w:-$TARGET_PATH}";
 # worktree's tmp/, and stage.sh inspects whichever registered work tree it's run from.
 # `stage_vars cache` reuses stage.sh's cached facts — for the busy steps, where the stage is only recorded,
 # never acted on, so they cost no GitHub round-trip while nothing local has changed.
-# The runner keeps its own cache file, so its key never evicts the session's own /review and /pr entries.
+# The runner keeps its own cache file, so its key never evicts the session's own /bp:review and /bp:pr entries.
 stage_vars() { ( cd "$(workdir)" 2>/dev/null && CC_STAGE_CACHE="$(workdir)/tmp/stage.runner.env" "$STAGE_SH" "$PROJECT" --issue "$(get .sprint)" --plan "$PLAN_ID" ${1:+--cache} 2>/dev/null ); }
 BASE_SHA_SEEN=""
 derive_stage() {   # [cache] — sets DERIVED (the stage) and BASE_SHA_SEEN — no subshell, so both survive
@@ -241,9 +241,9 @@ derive_stage() {   # [cache] — sets DERIVED (the stage) and BASE_SHA_SEEN — 
   elif [ "${STAGE_PR_STATE:-none}" = open ] && [ "${STAGE_BASE_MOVED:-0}" = 1 ] && [ -n "${STAGE_PLAN_BRANCH:-}" ]; then
     DERIVED=sync   # the merge race: the PR is open, but the plan branch moved since its review — not done yet
   elif [ "${STAGE_PR_STATE:-none}" = open ] && [ -n "${STAGE_PLAN_BRANCH:-}" ] && [ "${STAGE_REVIEW_FRESH:-0}" != 1 ]; then
-    DERIVED=review   # an open plan-route PR whose review went stale (a sync made a merge commit) — re-review, /pr merges it
+    DERIVED=review   # an open plan-route PR whose review went stale (a sync made a merge commit) — re-review, /bp:pr merges it
   elif [ "${STAGE_PR_STATE:-none}" = open ] && [ -n "${STAGE_PLAN_BRANCH:-}" ] && [ "${STAGE_REVIEW_CLEAN:-0}" = 1 ]; then
-    DERIVED=pr       # open, fresh and clean, yet not merged — plan-merge held it for a passing reason (the lock, offline): /pr again
+    DERIVED=pr       # open, fresh and clean, yet not merged — plan-merge held it for a passing reason (the lock, offline): /bp:pr again
   elif [ "${STAGE_PR_STATE:-none}" = open ] || [ "${STAGE_PR_STATE:-none}" = merged ]; then DERIVED=done
   elif [ "${STAGE_HAS_REVIEW:-0}" = 1 ] && [ "${STAGE_REVIEW_FRESH:-0}" = 1 ]; then DERIVED=pr
   elif [ "${STAGE_HAS_REVIEW:-0}" = 1 ]; then DERIVED=review
@@ -333,17 +333,17 @@ You are the live session for Sprint $(get .label) of build plan $PLAN_ID for $PR
 You drive yourself: when your turn ends, a hook reads your stage and gives you the next step. The builder drives this thread — they $(open_how), everything that needs them is asked here, and what they type here comes before anything else. Hold to $CC_HOME/processes/unattended-runs.md.
 Filing and planning, in order — no stop in between. Pick up at the first step not yet done, and never file twice: if the plan's Sprint $(get .label) line already links an issue, steps 2–3 are done.
 1. Read the plan (build-plans/$PLAN_ID-*/index.md in the docs service): its Sprint $(get .label) line's brief (Candidates, First, Done when), the Holds, and what earlier sprints left behind.
-2. Run /sprint-plan in planning mode — the Skill tool, skill sprint-plan, args "$PROJECT --planning $PLAN_ID $(get .label)". It files the issues and the sprint issue without asking, writing every gate's call and the decisions into the sprint issue.
+2. Run /bp:sprint-plan in planning mode — the Skill tool, skill bp:sprint-plan, args "$PROJECT --planning $PLAN_ID $(get .label)". It files the issues and the sprint issue without asking, writing every gate's call and the decisions into the sprint issue.
 3. Record the sprint in the plan (build-plans.md §7): its line's "— not filed yet" becomes the sprint issue's link, Candidates/First/Done when drop, a "Filed Sprint $(get .label) as #<n>" Re-plans line — and label the sprint issue plan-$PLAN_ID.
-4. Run /issue-start — skill issue-start, args "$PROJECT <n>". It writes the implementation plan into the sprint issue's body under the batch (not a comment). Where it says to end your turn at the plan-approval stop, DON'T yet — go straight on to step 5 in the same turn: this run's stop is step 5's note.$( [ -n "$(get '.worktree // empty')" ] && printf ' You are in your own worktree, %s, detached at the plan branch: create the sprint branch there with git checkout -b <n>-<slug> — never in the main checkout.' "$(workdir)")
+4. Run /bp:issue-start — skill bp:issue-start, args "$PROJECT <n>". It writes the implementation plan into the sprint issue's body under the batch (not a comment). Where it says to end your turn at the plan-approval stop, DON'T yet — go straight on to step 5 in the same turn: this run's stop is step 5's note.$( [ -n "$(get '.worktree // empty')" ] && printf ' You are in your own worktree, %s, detached at the plan branch: create the sprint branch there with git checkout -b <n>-<slug> — never in the main checkout.' "$(workdir)")
 5. Write tmp/runs/$N.plan-note: the sprint issue's URL, then its In plain terms, then the risk gate's call and any choice you took — under forty lines. End your turn: the hook then has you ask for the approval, which covers everything you filed.
 - Approved → run $RUNNER rekey --sprint $N --to <n>, then mkdir -p tmp/runs && date -u > tmp/runs/<n>.approved, and carry on to the build as sprint #<n> in the same turn. Changes asked → edit what you filed in place (the issues, the sprint issue's body, the plan's line), rewrite the note, and end your turn.
-- From the rekey on you are sprint #<n>'s run: build from the plan in its sprint issue's body, /commit, /review. /review asks the builder to test when its browser pass starts; tested → git rev-parse HEAD > tmp/runs/<n>.tested, then /pr.
+- From the rekey on you are sprint #<n>'s run: build from the plan in its sprint issue's body, /bp:commit, /bp:review. /bp:review asks the builder to test when its browser pass starts; tested → git rev-parse HEAD > tmp/runs/<n>.tested, then /bp:pr.
 - $ASK
 - Post nothing else about your work to GitHub — no comments for questions, answers or progress. Never merge into main, and never open the plan's PR into main.
 EOF
     [ "$(get '.lane // false')" = true ] && cat >> "$SPF" <<EOF
-- You are a LANE: another sprint of this plan runs beside you in its own session. Work only in your worktree, $(workdir). Never push the plan branch yourself; /pr merges into it under the plan's merge lock.
+- You are a LANE: another sprint of this plan runs beside you in its own session. Work only in your worktree, $(workdir). Never push the plan branch yourself; /bp:pr merges into it under the plan's merge lock.
 EOF
     return 0
   fi
@@ -351,9 +351,9 @@ EOF
 You are the live session for sprint #$N of build plan $PLAN_ID for $PROJECT ($(issue_url)), named "$(get .name)".
 You drive yourself: when your turn ends, a hook reads the sprint's stage from its receipts and gives you the next step. The builder drives this thread — they $(open_how), everything that needs them is asked here, and what they type here comes before anything else. Nothing goes to the plan's main thread. Hold to $CC_HOME/processes/unattended-runs.md:
 - Work on your own. $ASK
-- Your two stops are asks in this thread, each with its link on its own line at the bottom: the plan's approval (the sprint issue, $(issue_url)) and testing (the dev URL or the plan's preview, then the sprint issue). The hook tells you when to ask for approval; /review asks for testing when its browser pass starts.
-- Answers: a plan approved → mkdir -p tmp/runs && date -u > tmp/runs/$N.approved, then carry on in the same turn; changes asked → change the plan, write it again into the sprint issue's body (/issue-start's re-plan, opening with what changed), and end your turn; tested → git rev-parse HEAD > tmp/runs/$N.tested, then run /pr. The builder may also type the answer here instead of clicking — act on it the same way.
-- Don't enter plan mode: write the plan, put it in the sprint issue's body (/issue-start's sprint mode — no plan comment), and end your turn — the hook then has you ask for the approval.
+- Your two stops are asks in this thread, each with its link on its own line at the bottom: the plan's approval (the sprint issue, $(issue_url)) and testing (the dev URL or the plan's preview, then the sprint issue). The hook tells you when to ask for approval; /bp:review asks for testing when its browser pass starts.
+- Answers: a plan approved → mkdir -p tmp/runs && date -u > tmp/runs/$N.approved, then carry on in the same turn; changes asked → change the plan, write it again into the sprint issue's body (/bp:issue-start's re-plan, opening with what changed), and end your turn; tested → git rev-parse HEAD > tmp/runs/$N.tested, then run /bp:pr. The builder may also type the answer here instead of clicking — act on it the same way.
+- Don't enter plan mode: write the plan, put it in the sprint issue's body (/bp:issue-start's sprint mode — no plan comment), and end your turn — the hook then has you ask for the approval.
 - Post nothing else about your work to GitHub — no comments for questions, answers or progress. A decision that clears the ADR threshold goes to the plan folder's decisions/ as a proposed ADR; everything smaller lives in this conversation.
 - Never merge into main, and never open the plan's PR into main.
 EOF
@@ -361,10 +361,10 @@ EOF
 - The plan's own deployed preview is $(get .preview_url) (CC_PREVIEW_URL): the plan branch deploys there, with its own database. It is never production.$([ "$(get '.preview_ok')" = false ] && printf ' It could NOT be checked when this run started — open it before relying on it, and say so if it does not load.')
 EOF
   if [ "$(get '.lane // false')" = true ]; then cat >> "$SPF" <<EOF
-- You are a LANE: another sprint of this plan runs beside you in its own session. Work only in your worktree, $(workdir) — never the main checkout. Start your dev server on port $(get .port) (CC_DEV_PORT; --port overrides a port the app pins) and test that port. Never push the plan branch yourself: the runner refreshed it before you forked, and /pr merges into it under the plan's merge lock — if the plan branch moved since your review, sync, re-review, then /pr again.
+- You are a LANE: another sprint of this plan runs beside you in its own session. Work only in your worktree, $(workdir) — never the main checkout. Start your dev server on port $(get .port) (CC_DEV_PORT; --port overrides a port the app pins) and test that port. Never push the plan branch yourself: the runner refreshed it before you forked, and /bp:pr merges into it under the plan's merge lock — if the plan branch moved since your review, sync, re-review, then /bp:pr again.
 EOF
   elif [ -n "$(get '.worktree // empty')" ]; then cat >> "$SPF" <<EOF
-- Another plan of $PROJECT holds its main checkout, so you run in your own worktree, $(workdir), for this whole run — stay there even if the checkout frees up, and never work in $TARGET_PATH. You are this plan's main run, not a lane: $( [ "$(get '.refresh // empty')" = failed ] && echo "the runner could NOT refresh the plan branch before cutting your worktree (merging main into it failed) — before building, run /issue-start's plan-route refresh yourself and resolve the conflict, asking the builder if it's ambiguous; the symlinks the worktree planted are expected untracked files, not work to commit" || echo "the runner refreshed the plan branch (main merged in, pushed) before cutting your worktree; /issue-start may refresh it again, as a main run does"). Start your dev server on port $(get .port) (CC_DEV_PORT; --port overrides a port the app pins) and test that port.
+- Another plan of $PROJECT holds its main checkout, so you run in your own worktree, $(workdir), for this whole run — stay there even if the checkout frees up, and never work in $TARGET_PATH. You are this plan's main run, not a lane: $( [ "$(get '.refresh // empty')" = failed ] && echo "the runner could NOT refresh the plan branch before cutting your worktree (merging main into it failed) — before building, run /bp:issue-start's plan-route refresh yourself and resolve the conflict, asking the builder if it's ambiguous; the symlinks the worktree planted are expected untracked files, not work to commit" || echo "the runner refreshed the plan branch (main merged in, pushed) before cutting your worktree; /bp:issue-start may refresh it again, as a main run does"). Start your dev server on port $(get .port) (CC_DEV_PORT; --port overrides a port the app pins) and test that port.
 EOF
   fi
   case "$(get '.migrations // empty')" in pending|unknown) cat >> "$SPF" <<EOF
@@ -384,20 +384,20 @@ stage_prompt() {   # the next step at a stage — the Stop hook's instruction, a
   fi
   if is_planning; then
     case "$1" in
-      file)    echo "Next step: file and plan Sprint $(get .label) of plan $PLAN_ID (\"$(get .title)\") — pick up at the first step of your instructions not yet done (if the plan's line already links the sprint issue, don't file again): /sprint-plan in planning mode, the sprint recorded in the plan and labelled plan-$PLAN_ID, /issue-start (the plan into the sprint issue's body), then the note tmp/runs/$(get .sprint).plan-note — then end your turn: that's the approval stop." ;;
+      file)    echo "Next step: file and plan Sprint $(get .label) of plan $PLAN_ID (\"$(get .title)\") — pick up at the first step of your instructions not yet done (if the plan's line already links the sprint issue, don't file again): /bp:sprint-plan in planning mode, the sprint recorded in the plan and labelled plan-$PLAN_ID, /bp:issue-start (the plan into the sprint issue's body), then the note tmp/runs/$(get .sprint).plan-note — then end your turn: that's the approval stop." ;;
       approve) echo "The sprint is filed and planned: ask the builder to approve it, here, with AskUserQuestion — the question gives the sprint issue's In plain terms and the risk gate's call (tmp/runs/$(get .sprint).plan-note), with the options \"Approve it\", \"Change something\" (they say what under Other) and \"Not yet\", and the sprint issue's URL on its own line at the bottom. Approved → the rekey and the build, per your instructions; changes → edit in place and end your turn; not yet → end your turn." ;;
     esac
     return 0
   fi
   local LINKS; LINKS="$(issue_url)"
   case "$1" in
-    start)   echo "Next step: start the sprint. Run the issue-start command (the Skill tool, skill issue-start, args \"$PROJECT $(get .sprint)\") — branch, assignment, the plan written into the sprint issue's body — then end your turn: the hook then has you ask for the approval." ;;
-    approve) echo "The sprint is at its plan-approval stop: ask the builder, here, with AskUserQuestion — the question gives the plan's In plain terms, with the options \"Approve it\", \"Change something\" (they say what under Other) and \"Not yet\", and the sprint issue's URL ($LINKS) on its own line at the bottom. Approved → mkdir -p tmp/runs && date -u > tmp/runs/$(get .sprint).approved, and build in the same turn; changes → re-plan (/issue-start's re-plan) and end your turn; not yet → end your turn. Don't build before it's approved." ;;
-    build)   echo "Next step: build the sprint from the plan in its sprint issue's body, committing as you go (/commit), then run /review." ;;
-    review)  echo "Next step: the review is stale or unfinished — run /review on HEAD and act on what it fixes. Before a PR is open, it asks the builder to test when its browser pass starts; with one open, a clean review goes back to /pr." ;;
-    test)    echo "The sprint is at its testing stop: the review is clean, but HEAD isn't the one the builder tested. Ask them, here, with AskUserQuestion — what changed since they last tested (or, if they haven't, what to test), with the options \"Tested, looks right\", \"Found problems\" (they say what under Other) and \"Not yet\", and on their own lines at the bottom the dev URL (or the plan's preview$( [ -n "$(get '.preview_url // empty')" ] && printf ', %s' "$(get .preview_url)")) and the sprint issue ($LINKS). Tested → git rev-parse HEAD > tmp/runs/$(get .sprint).tested, then /pr; problems → fix them and /review again; not yet → end your turn. Don't open the PR before it." ;;
-    pr)      echo "Next step: the review at HEAD is fresh — run /pr, and print the PR URL it gives." ;;
-    sync)    echo "Next step: the plan branch moved since your review (another sprint merged into it first). Merge it into this branch (/pr Step 2), run /review, then /pr again — it merges once the review is fresh against the new plan branch." ;;
+    start)   echo "Next step: start the sprint. Run the issue-start command (the Skill tool, skill bp:issue-start, args \"$PROJECT $(get .sprint)\") — branch, assignment, the plan written into the sprint issue's body — then end your turn: the hook then has you ask for the approval." ;;
+    approve) echo "The sprint is at its plan-approval stop: ask the builder, here, with AskUserQuestion — the question gives the plan's In plain terms, with the options \"Approve it\", \"Change something\" (they say what under Other) and \"Not yet\", and the sprint issue's URL ($LINKS) on its own line at the bottom. Approved → mkdir -p tmp/runs && date -u > tmp/runs/$(get .sprint).approved, and build in the same turn; changes → re-plan (/bp:issue-start's re-plan) and end your turn; not yet → end your turn. Don't build before it's approved." ;;
+    build)   echo "Next step: build the sprint from the plan in its sprint issue's body, committing as you go (/bp:commit), then run /bp:review." ;;
+    review)  echo "Next step: the review is stale or unfinished — run /bp:review on HEAD and act on what it fixes. Before a PR is open, it asks the builder to test when its browser pass starts; with one open, a clean review goes back to /bp:pr." ;;
+    test)    echo "The sprint is at its testing stop: the review is clean, but HEAD isn't the one the builder tested. Ask them, here, with AskUserQuestion — what changed since they last tested (or, if they haven't, what to test), with the options \"Tested, looks right\", \"Found problems\" (they say what under Other) and \"Not yet\", and on their own lines at the bottom the dev URL (or the plan's preview$( [ -n "$(get '.preview_url // empty')" ] && printf ', %s' "$(get .preview_url)")) and the sprint issue ($LINKS). Tested → git rev-parse HEAD > tmp/runs/$(get .sprint).tested, then /bp:pr; problems → fix them and /bp:review again; not yet → end your turn. Don't open the PR before it." ;;
+    pr)      echo "Next step: the review at HEAD is fresh — run /bp:pr, and print the PR URL it gives." ;;
+    sync)    echo "Next step: the plan branch moved since your review (another sprint merged into it first). Merge it into this branch (/bp:pr Step 2), run /bp:review, then /bp:pr again — it merges once the review is fresh against the new plan branch." ;;
   esac
 }
 at_stop() { case "$1" in approve|design|test|done) return 0 ;; esac; return 1; }   # the stages a sprint (or a checkpoint, at design) waits at — on the builder's answer, or for good
@@ -588,7 +588,7 @@ from datetime import datetime
 s = json.load(open(sys.argv[1]))
 f = lambda t: datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ")
 mins = int((f(s["done_at"]) - f(s["created_at"])).total_seconds() // 60)
-print(f"\n### Run numbers — `/build-plan`, live session\n")
+print(f"\n### Run numbers — `/bp:build-plan`, live session\n")
 print(f"- **Wall-clock:** {mins // 60}h {mins % 60}m from execute to this PR")
 print(f"- **Dollars:** ${s['spend_sprint']:.2f}")
 print(f"- **Interruptions:** {s.get('asks', 0)} questions the builder answered in the sprint's thread")
@@ -632,7 +632,7 @@ port_lock()   { local i; for i in $(seq 1 40); do mkdir "$PORT_LOCK" 2>/dev/null
                   [ -n "$(find "$PORT_LOCK" -maxdepth 0 -mmin +1 2>/dev/null)" ] && rm -rf "$PORT_LOCK"; sleep 0.25; done; return 1; }
 port_unlock() { rm -rf "$PORT_LOCK"; }
 # The plan branch, refreshed once before a lane forks: main merged in on a detached worktree, pushed — the
-# same move /issue-start makes, done here so lanes themselves never push the plan branch. Prints the plan
+# same move /bp:issue-start makes, done here so lanes themselves never push the plan branch. Prints the plan
 # branch's name; non-zero (nothing pushed, nothing left behind) on a conflict or a missing branch.
 refresh_plan_branch() {
   [ -n "$REFRESH" ] && { "$REFRESH" "$TARGET_PATH" "$PLAN_ID"; return; }
@@ -645,7 +645,7 @@ refresh_plan_branch() {
     || { echo "plan-execute: plan $PLAN_ID's branch is being merged ($(plan_lock_owner)) — start the lane again in a minute" >&2; return 1; }
   git -C "$TARGET_PATH" fetch -q origin || { plan_lock_release; return 1; }
   pb="$(plan_branch)"
-  [ -n "$pb" ] || { plan_lock_release; echo "plan-execute: origin has no $(plan_branch_name "$PLAN_ID" '*') branch — /build-plan $PROJECT $PLAN_ID offers to recreate it" >&2; return 1; }
+  [ -n "$pb" ] || { plan_lock_release; echo "plan-execute: origin has no $(plan_branch_name "$PLAN_ID" '*') branch — /bp:build-plan $PROJECT $PLAN_ID offers to recreate it" >&2; return 1; }
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/plan-refresh.XXXXXX")/wt"
   git -C "$TARGET_PATH" worktree add -q --detach "$tmp" "origin/$pb" \
     || { rm -rf "$(dirname "$tmp")"; git -C "$TARGET_PATH" worktree prune 2>/dev/null || true; plan_lock_release; return 1; }
@@ -654,7 +654,7 @@ refresh_plan_branch() {
       || git -C "$tmp" push -q origin "HEAD:refs/heads/$pb" || rc=1
   else
     git -C "$tmp" merge --abort 2>/dev/null || true
-    echo "plan-execute: merging main into $pb conflicts — resolve it by hand (/issue-start's refresh), then start the lane" >&2; rc=1
+    echo "plan-execute: merging main into $pb conflicts — resolve it by hand (/bp:issue-start's refresh), then start the lane" >&2; rc=1
   fi
   git -C "$TARGET_PATH" worktree remove --force "$tmp" 2>/dev/null || true
   rm -rf "$(dirname "$tmp")"
@@ -679,7 +679,7 @@ lane_worktree() {   # lane_worktree <sprint> — create (or find) the lane's wor
 # Another plan's session holds the checkout, so this run doesn't wait for it: it takes a worktree of its
 # own — a sprint's cut from its plan branch by worktree-create (as a lane's is), a checkpoint's a detached
 # checkout of the plan branch — and a port from the lane range (a checkpoint runs no dev server). It stays
-# there for the whole run; it is still the plan's MAIN run, not a lane: no CC_LANE, so its /issue-start
+# there for the whole run; it is still the plan's MAIN run, not a lane: no CC_LANE, so its /bp:issue-start
 # refreshes the plan branch itself. Records .worktree/.port/.migrations, under the run's lock.
 plan_branch() { plan_branch_ref "$TARGET_PATH" "$PLAN_ID"; }   # plan-branch.sh
 cp_worktree() {   # prints the checkpoint's (or planning run's) worktree path, creating it detached at the plan branch
@@ -705,11 +705,11 @@ detached_worktree() {   # detached_worktree <c<label>|p<label>> — a checkout o
 }
 own_worktree() {   # own_worktree <why> — for the log
   local WTM wt mig=none port=""
-  if is_cp || is_planning; then   # a planning run's /issue-start branches in place from the detached tip
+  if is_cp || is_planning; then   # a planning run's /bp:issue-start branches in place from the detached tip
     wt="$(cp_worktree)" || return 1
     is_cp && rm -f "$wt/tmp/checkpoints/plan-$PLAN_ID-$(get .label).md"   # an earlier run's receipt is never this run's
   else
-    # First cut: refresh the plan branch here, as a lane's init does — the session's /issue-start refresh
+    # First cut: refresh the plan branch here, as a lane's init does — the session's /bp:issue-start refresh
     # refuses a tree the worktree's planted symlinks make look dirty. A conflict is the session's to raise.
     if [ -z "$(get '.worktree // empty')" ]; then
       if refresh_plan_branch >/dev/null; then upd '.refresh="ok"'
@@ -807,7 +807,7 @@ init)
   [ -z "$MACHINE" ] || log "warning: $MACHINE already on this machine — starting this one anyway"
   if [ "$LANE" = true ]; then
     # Fork the lane: refresh the plan branch once (main merged in, pushed), then cut the lane's worktree
-    # from it. Done here, while a person is at /build-plan, so a conflict reaches them.
+    # from it. Done here, while a person is at /bp:build-plan, so a conflict reaches them.
     PB="$(refresh_plan_branch)" || die "the plan branch couldn't be refreshed — no lane started" 1
     if [ "$KIND" = planning ]; then   # no issue, so no branch yet: a detached checkout of the refreshed tip
       if [ -n "${CC_CP_WORKTREE:-}" ]; then WT="$("$CC_CP_WORKTREE" "$PROJECT" "$PLAN_ID" "$SPRINT")"   # the smoke test's seam
@@ -881,7 +881,7 @@ init)
   log "state written: $STATE"; echo "$STATE"
   ;;
 
-machine)   # read-only: who holds the checkout, and every live run on the machine — for /build-plan
+machine)   # read-only: who holds the checkout, and every live run on the machine — for /bp:build-plan
   H="$(checkout_holder)"
   printf 'CHECKOUT_HELD_BY=%q\n' "$( [ -n "$H" ] && jq -r '"\(.project) plan \(.plan_id) #\(.sprint)"' "$H.json" 2>/dev/null || true)"
   printf 'LIVE_RUNS=%q\n' "$(machine_runs | grep -c . || true)"
@@ -962,7 +962,7 @@ rekey)   # rekey --sprint p<label> --to <issue> — the planning run's approval 
 
 merged)   # merged --sprint <n>[,<n>…] — the tick's gate: is each sprint's PR merged INTO THE PLAN BRANCH?
   # Read from GitHub by the branch's {number}- prefix, so it answers for a run set aside, or one never supervised.
-  # One fetch and one listing for any number of sprints (/build-plan's catch-up asks about every unticked line).
+  # One fetch and one listing for any number of sprints (/bp:build-plan's catch-up asks about every unticked line).
   # Printed: `MERGED <pr>` | `OPEN <pr>` | `NONE` for one sprint; `<n> MERGED <pr>` … per line for several.
   [ -n "${MERGED_LIST:=${SPRINT_SEL:-$*}}" ] && [[ "$MERGED_LIST" =~ ^[0-9]+(,[0-9]+)*$ ]] || die "merged needs --sprint <issue number>[,<n>…]" 2
   git -C "$TARGET_PATH" fetch -q origin 2>/dev/null || true
@@ -982,7 +982,7 @@ merged)   # merged --sprint <n>[,<n>…] — the tick's gate: is each sprint's P
   done
   ;;
 
-resume)   # /build-plan run again: every live run stepped — a dead session reopened under its recorded id
+resume)   # /bp:build-plan run again: every live run stepped — a dead session reopened under its recorded id
   # (same link), a live one left alone. A done or stopped run isn't live, so it's never relaunched.
   retry_handover
   RUNS="$(live_runs)"

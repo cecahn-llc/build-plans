@@ -5,7 +5,7 @@
 #
 # Exports:  WEB_SURFACE (0|1)  WEB_REASON (why)  WEB_DEV_CMD (best guess, may be empty)
 #
-# Shared by /review (which runs the browser leg in parallel with the diff review) and
+# Shared by /bp:review (which runs the browser leg in parallel with the diff review) and
 # /browser-test (standalone). Kept in one place so the two can't drift into disagreeing
 # about whether a repo is testable — that disagreement is invisible until a repo either
 # silently skips its browser pass or tries to launch a server that doesn't exist.
@@ -21,7 +21,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 WEB=0; REASON="no dev server or web framework found"; CMD=""
 
 # Registry says the repo has a user-visible surface. Resolve from WORKDIR, not $PWD —
-# /review can be driven from the hub against another repo, and resolving the caller's
+# /bp:review can be driven from the hub against another repo, and resolving the caller's
 # directory instead would read the wrong project's `demo` field.
 if TARGET_EXPORTS="$(cd "$WORKDIR" && "$DIR/target.sh" 2>/dev/null)"; then
   eval "$TARGET_EXPORTS"

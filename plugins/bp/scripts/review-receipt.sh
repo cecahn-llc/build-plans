@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The review receipt (#147): one line in a PR's body naming the commit a /review covered and what it found,
+# The review receipt (#147): one line in a PR's body naming the commit a /bp:review covered and what it found,
 # so GitHub records that a sprint was reviewed — the review doc itself stays in the repo's gitignored tmp/.
-# /pr writes it; /build-plan-complete checks every merged sprint PR of the plan for it.
+# /bp:pr writes it; /bp:build-plan-complete checks every merged sprint PR of the plan for it.
 #
 #   review-receipt.sh line  <review-doc>             # print the marked receipt line from the doc's frontmatter
 #   review-receipt.sh apply <body-file> <line>       # put the line into a PR body file: replace, else insert
@@ -23,7 +23,7 @@ field() {   # field <doc> <key> — the frontmatter value, or "?" when the doc d
 case "${1:-}" in
   line)
     DOC="${2:-}"; [ -f "$DOC" ] || die "no review doc at '${DOC}'"
-    SHA="$(field "$DOC" reviewed_sha)"; [ "$SHA" != "?" ] || die "the review doc has no reviewed_sha — /review again"
+    SHA="$(field "$DOC" reviewed_sha)"; [ "$SHA" != "?" ] || die "the review doc has no reviewed_sha — /bp:review again"
     BL=""; [ "$(field "$DOC" blocked)" = true ] && BL=" · **blocked**"
     printf '%s**Review:** `%s` · blocking %s · deferred %s · nits %s · criteria %s/%s verified%s%s\n' \
       "$OPEN" "${SHA:0:7}" "$(field "$DOC" findings_important)" "$(field "$DOC" findings_deferred)" \

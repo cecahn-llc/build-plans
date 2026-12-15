@@ -189,7 +189,7 @@ elif ev == "stop":
             r = call("finish")
             if r is None:                          # never silent: nothing else retries it
                 note(f"finish:{sig}", "couldn't finish the run",
-                     f"The sprint reached its PR but couldn't finish its run (the error is in {sf}.hook.err). Say \"carry on\" to try again, or run /build-plan in the plan's main thread.")
+                     f"The sprint reached its PR but couldn't finish its run (the error is in {sf}.hook.err). Say \"carry on\" to try again, or run /bp:build-plan in the plan's main thread.")
             else:
                 line = (r.stdout.strip().splitlines() or [""])[-1]
                 if line:
@@ -207,7 +207,7 @@ elif ev == "stop":
         elif s.get("at_stop"):
             # approve or test: the builder is asked here, once per stage and signature. Asked already (they said
             # "not yet", or the turn ended without an answer) → the turn ends and the sprint waits. A new signature
-            # (a re-plan, a fix commit) asks again — a "still good?" after /review's own ask can repeat it once.
+            # (a re-plan, a fix commit) asks again — a "still good?" after /bp:review's own ask can repeat it once.
             st["held_at"] = stage
             st["held_sig"] = sig
             key = f"{stage}:{sig}"
