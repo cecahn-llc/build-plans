@@ -78,7 +78,7 @@ case "$docs_home" in
     [ "$docs_path" = "$docs_rest" ] && docs_path=''   # `docs://org` with no path
     docs_backend=mcp
     case "$docs_org" in
-      *)      docs_server="docs-$docs_org" ;;
+      *)      docs_server=docs ;;
     esac
     ;;
   *)

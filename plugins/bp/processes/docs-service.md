@@ -16,16 +16,16 @@ recover when a write is refused.
 
 ## Which server
 
-With the `mcp` backend: one MCP server entry **per org**, because the org comes from that entry's
-configuration and there is deliberately no call-time selector. So the project fixes the org, the org
-fixes the server entry, and the entry fixes the `mcp__<server>__*` tool namespace.
+With the `mcp` backend, the docs service is one MCP server entry named **`docs`**, so its tools are
+`mcp__docs__*` — the names every command's `allowed-tools` lists. Register your docs server under that
+name; the org in `docs_home` selects the collection, not the server.
 
 Never work this out by hand. `scripts/target.sh` resolves the registry's `docs_home` and exports:
 
 | Export | Meaning |
 |---|---|
 | `TARGET_DOCS_BACKEND` | `mcp` (the service) or `fs` (a plain directory) |
-| `TARGET_DOCS_SERVER` | the MCP entry to call — e.g. `docs`, or `docs-<org>` when you have one per org; empty on `fs` |
+| `TARGET_DOCS_SERVER` | the MCP entry to call — always `docs`; empty on `fs` |
 | `TARGET_DOCS_PATH` | the project's prefix in the corpus, e.g. `products/my-app` |
 | `TARGET_DOCS_ORG` | the org slug, for messages |
 
