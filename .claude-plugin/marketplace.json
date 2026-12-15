@@ -1,0 +1,13 @@
+{
+  "name": "bp",
+  "owner": {
+    "name": "Build Plans"
+  },
+  "plugins": [
+    {
+      "name": "bp",
+      "source": "./plugins/bp",
+      "description": "Build plans: plan a phase of work as sprints, run each sprint to a reviewed PR."
+    }
+  ]
+}
