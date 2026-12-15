@@ -3,6 +3,9 @@
   "owner": {
     "name": "Build Plans"
   },
+  "metadata": {
+    "description": "The bp plugin: build plans for Claude Code."
+  },
   "plugins": [
     {
       "name": "bp",
