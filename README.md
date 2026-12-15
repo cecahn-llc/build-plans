@@ -23,6 +23,8 @@ The commands then show up as `/bp:…`: `/bp:build-plan-create`, `/bp:build-plan
 
 Until then, copy `plugins/bp/cc.config.example.json` to `~/.claude/cc.config.json` and point its `registry` at a JSON file describing your repo. The header of `plugins/bp/scripts/config.sh` documents every field.
 
+Build plans close their sprint issues with a small GitHub workflow. Copy `plugins/bp/templates/workflows/close-on-merge.yml` into your repo's `.github/workflows/`.
+
 ## Support
 
 **This repository offers no support.** Issues and pull requests may go unanswered, and nothing here promises a fix or a reply.
