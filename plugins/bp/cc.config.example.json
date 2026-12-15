@@ -1,0 +1,10 @@
+{
+  "registry": "~/.claude/bp/registry.json",
+  "doc_root": "",
+  "default_profile": "personal",
+  "capabilities": {
+    "screenshots": "local",
+    "previews": "none",
+    "remote_control": false
+  }
+}

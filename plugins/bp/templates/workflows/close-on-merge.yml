@@ -1,0 +1,49 @@
+name: Close on merge
+
+# GitHub honours `Closes #N` only on PRs into the default branch, so a sprint PR into a build
+# plan's branch (`plan/<id>-<slug>`) closes nothing by itself. This closes the sprint the moment it
+# merges, however it was merged: each `Part of #N` in the PR body that is that plan's sprint issue
+# (labelled `plan-<id>`, the id from the base branch), and its open direct sub-issues. Any other
+# `Part of` — an epic, a tracking issue, a code child already covered by its sprint — is left alone,
+# and so is anything labelled `feedback`: a human closes those once the decision is recorded.
+# Every repo's copy comes from one template and is rendered byte for byte (only the plan-branch prefix
+# varies). Edit the template, never a copy, then roll it out again.
+on:
+  pull_request:
+    types: [closed]
+    branches: ['plan/**']
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  close:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close the sprint issue and its code sub-issues
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # No errexit: one issue that can't be read must not stop the rest, and nothing left to
+          # close is a success, not a red run. A failed read or close is a warning, never a failure.
+          # (`shell: bash` runs this as `bash -eo pipefail`; both are switched off here on purpose.)
+          set +e +o pipefail -u
+          PLAN_LABEL="plan-$(printf '%s' "$BASE_REF" | sed -E 's#^plan/([^-/]+).*#\1#')"
+          FB='([.labels[]?.name] | index("feedback"))'
+          printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -nE 's/^Part of #([0-9]+).*/\1/p' | sort -un | while read -r n; do
+            [ -n "$n" ] || continue
+            sprint="$(gh api "/repos/$REPO/issues/$n" --jq "select([.labels[]?.name] | index(\"$PLAN_LABEL\")) | .state" 2>/dev/null)" \
+              || { echo "::warning::could not read #$n" >&2; continue; }
+            [ -n "$sprint" ] || continue   # not this plan's sprint issue — never closed from here
+            [ "$sprint" = open ] && echo "$n"
+            gh api "/repos/$REPO/issues/$n/sub_issues?per_page=100" --jq ".[] | select(.state == \"open\" and ($FB | not)) | .number" 2>/dev/null || true
+          done | { grep -E '^[0-9]+$' || true; } | sort -un | while read -r c; do
+            if gh issue close "$c" -R "$REPO" --reason completed >/dev/null; then echo "closed #$c"; else echo "::warning::could not close #$c"; fi
+          done
+          exit 0
