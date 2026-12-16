@@ -108,6 +108,18 @@ From each `status`, lead with **each session's link on its own line** — that's
 - **The end** is a PR — merged into `$PLAN_BRANCH` on its own when the review is clean and you've tested it (`/bp:pr` Step 7.6), its issues closed by the repo's close-on-merge workflow however it merged, otherwise open for you — with the run numbers and the review receipt in its body. **Tell this thread when it's done**, and it ticks the plan and launches what's next (Step 5). **A checkpoint's end** is its written doc; answer in the doc, then tell this thread.
 - **Nothing watches a sprint from here.** A session that dies stays down until you run `/bp:build-plan $TARGET_NAME $ID` again, which reopens it.
 - **Homework, one step early.** When the step after the one just launched is a checkpoint whose line carries **Homework:**, say it now, in one line: *the step after this is Checkpoint <n> — <name>; before it runs you owe: <the homework>.* No Homework field, or the next step isn't a checkpoint → say nothing about it.
+- **A setup piece you turned down, once a month.** A config written by `/bp:setup` records the optional pieces declined (`setup.declined`); a config without that block never says anything here. Run:
+  ```bash
+  CFG="${CC_CONFIG:-$HOME/.claude/cc.config.json}"; TODAY="$(date +%F)"
+  DUE="$(jq -r --arg t "$TODAY" '(.setup.declined // {}) as $d | (.setup.reminded_at // "") as $r
+    | if ($d | length) > 0 and ($r == "" or (($t | strptime("%Y-%m-%d") | mktime) - ($r | strptime("%Y-%m-%d") | mktime)) >= 30*86400)
+      then ($d | keys | join(" ")) else "" end' "$CFG" 2>/dev/null)"
+  if [ -n "$DUE" ]; then
+    echo "remind: $DUE"
+    N="$(mktemp)"; jq --arg t "$TODAY" '.setup.reminded_at = $t' "$CFG" > "$N" && mv "$N" "$CFG"
+  fi
+  ```
+  `remind:` names keys → one line, naming each piece in plain words (screenshots → review screenshots, previews → per-plan previews, remote_control → sprint threads in the Claude app): *you turned down <pieces>; set them up any time with `/bp:setup`.* No vendor names. Nothing printed → say nothing.
 
 Then stop. **This thread never builds a sprint.** Sprints run only as runner sessions, through `/bp:issue-start` → `/bp:review` → `/bp:pr` — never as subagents here, never without `/bp:review`. "Keep going" here means one of: tick a sprint that's done, launch (Step 3) the next set that passes Step 1's checks, or resume (Step 0.75) a run whose session died. Never write a sprint's code, plan or review in this session, and never run its commands here — however small it looks.
 

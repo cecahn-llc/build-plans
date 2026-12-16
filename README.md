@@ -6,7 +6,7 @@ It's the same workflow I use every day, published as it is.
 
 ## Install
 
-You need [Claude Code](https://docs.claude.com/en/docs/claude-code), `git`, the GitHub CLI (`gh`, signed in), `jq` and `python3`.
+You need [Claude Code](https://docs.claude.com/en/docs/claude-code), `git`, the GitHub CLI (`gh`, signed in), `jq`, `python3` and `tmux`.
 
 In Claude Code:
 
@@ -19,11 +19,19 @@ The commands then show up as `/bp:…`: `/bp:build-plan-create`, `/bp:build-plan
 
 ## Set it up
 
-`/bp:setup` is coming in the next release. It asks where your build-plan docs should live (the only thing that's required), and which optional pieces you want: review screenshots, per-plan previews, and Remote Control threads.
+In your repo, run:
 
-Until then, copy `plugins/bp/cc.config.example.json` to `~/.claude/cc.config.json` and point its `registry` at a JSON file describing your repo. The header of `plugins/bp/scripts/config.sh` documents every field.
+```
+/bp:setup
+```
 
-Build plans close their sprint issues with a small GitHub workflow. Copy `plugins/bp/templates/workflows/close-on-merge.yml` into your repo's `.github/workflows/`. It assumes plan branches are named `plan/<id>-<slug>`, the default. If you set a different `plan_branch_prefix`, change the two places it says `plan/`: the `branches:` filter and the line that reads the plan id.
+Or describe your setup and it asks only what you left out, e.g. `/bp:setup "docs in the repo, no previews"`.
+
+The only required choice is **where your build-plan docs live**: in the repo, a local folder or Obsidian vault, or a docs server. Everything else is optional, and each optional piece has a fallback: review screenshots (on disk, Cloudflare R2, or none), per-plan previews (none, or Cloudflare), and Remote Control threads in the Claude app (or plain terminal sessions).
+
+Setup writes your answers to `~/.claude/cc.config.json` (or `$CC_CONFIG`), adds the repo to the registry, creates the docs folder if it lives in the repo, and installs the small GitHub workflow that closes a sprint's issues when its PR merges. Commit the new files.
+
+**Run it again any time.** It shows how the repo is set up and lets you change any piece. It also tells you when a newer `bp` release needs a setup change. Setup never touches settings it doesn't own. If you turn down an optional piece, it remembers, and `/bp:build-plan` mentions it at most once a month.
 
 ## Support
 
@@ -33,7 +41,7 @@ If you're a client using `bp` as part of an engagement, you get help through tha
 
 ## How it's made
 
-Everything under `plugins/` and `.claude-plugin/` is generated from the author's own commands and published as a whole. Don't send changes to those files. They're overwritten on the next release.
+Everything under `plugins/` and `.claude-plugin/` is generated from the author's own commands and published as a whole, except `/bp:setup` (`plugins/bp/commands/setup.md`) and its options file (`plugins/bp/options.json`), which are written here by hand. Don't send changes to the generated files. They're overwritten on the next release.
 
 ## License
 
