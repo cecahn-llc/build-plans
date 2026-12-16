@@ -1,0 +1,9 @@
+{
+  "name": "bp",
+  "description": "Build plans: plan a phase of work as sprints, run each sprint to a reviewed PR, from one Claude workspace.",
+  "version": "0.2.1",
+  "author": {
+    "name": "Build Plans"
+  },
+  "license": "MIT"
+}

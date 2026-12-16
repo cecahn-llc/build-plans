@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bp — build plans for Claude Code</title>
+<meta name="description" content="bp is a Claude Code plugin for working in build plans: a goal, a short list of sprints, each one a planned issue to a reviewed pull request.">
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #ffffff; --muted: #5f6368; --code: #f3f4f6; --link: #0b57d0; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e8eaed; --bg: #15161a; --muted: #a0a4ab; --code: #24262c; --link: #8ab4f8; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 40rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.25rem; margin: 2.5rem 0 .5rem; }
+  p, ol, ul { margin: .5rem 0 1rem; }
+  .lede { font-size: 1.15rem; color: var(--muted); }
+  a { color: var(--link); }
+  code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  pre { background: var(--code); padding: .9rem 1rem; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre code { font-size: .85rem; }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>bp — build plans for Claude Code</h1>
+<p class="lede"><code>bp</code> is a Claude Code plugin for working in <strong>build plans</strong>. It's the same workflow its author uses every day, published as it is.</p>
+
+<h2 id="build-plan">What a build plan is</h2>
+<p>A build plan is one phase of work, written down as a <strong>goal</strong> and a <strong>short list of sprints</strong>.</p>
+<ul>
+  <li>Each sprint runs from a planned GitHub issue to a reviewed pull request.</li>
+  <li>You drive every sprint from its own thread in the Claude app. It plans, stops for your approval, builds, asks you to test, and opens the PR.</li>
+  <li>When every sprint is done, the plan's branch merges as one pull request.</li>
+</ul>
+
+<h2 id="install">Install</h2>
+<p>You need <a href="https://docs.claude.com/en/docs/claude-code">Claude Code</a>, <code>git</code>, the GitHub CLI (<code>gh</code>, signed in), <code>jq</code>, <code>python3</code> and <code>tmux</code>.</p>
+<p>In Claude Code:</p>
+<pre><code>/plugin marketplace add cecahn-llc/build-plans
+/plugin install bp@bp</code></pre>
+<p><strong>Until the first release reaches <code>main</code>,</strong> add the marketplace from the branch it's on now, then install as above:</p>
+<pre><code>/plugin marketplace add https://github.com/cecahn-llc/build-plans.git#plan/1-client-ready-bp</code></pre>
+<p>The commands then show up as <code>/bp:…</code>.</p>
+
+<h2 id="setup">Set it up</h2>
+<p>In your repo, run:</p>
+<pre><code>/bp:setup</code></pre>
+<p>The only required choice is <strong>where your build-plan docs live</strong>: in the repo, a local folder, or a docs server. Everything else is optional and has a fallback. Run it again any time to check or change the setup.</p>
+
+<h2 id="more">More</h2>
+<ul>
+  <li>The <a href="https://github.com/cecahn-llc/build-plans/blob/plan/1-client-ready-bp/README.md">README</a> has the rest: every setup choice and how the plugin is made.</li>
+  <li>MIT licensed. See the <a href="https://github.com/cecahn-llc/build-plans/blob/plan/1-client-ready-bp/LICENSE">LICENSE</a>.</li>
+  <li>This repository offers no support. Issues and pull requests may go unanswered.</li>
+</ul>
+
+<footer><a href="https://github.com/cecahn-llc/build-plans">github.com/cecahn-llc/build-plans</a></footer>
+
+</main>
+</body>
+</html>
