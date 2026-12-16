@@ -156,7 +156,7 @@ gh issue edit "$PARENT" -R "$TARGET_REPO" --body "$(gh issue view "$PARENT" -R "
 Output a tight summary:
 - The sprint issue URL, its number, and the branch it will use (`<PARENT>-<slug>`).
 - The count of issues attached as sub-issues (and any that couldn't be attached).
-- One line pointing at the build plan: `list_tree` `$TARGET_DOCS_PATH/build-plans/` and, if an active plan covers this batch's roadmap feature, say the sprint is recorded on it when it runs — `/bp:build-plan <id>` offers it, and a planning run records the sprints it files (cite the plan as a reader URL per `${CLAUDE_PLUGIN_ROOT}/processes/docs-service.md`); if none does, suggest `/bp:build-plan-create "<feature>"`. Never write the plan from here.
+- One line pointing at the build plan: list the plans by the backend — on `mcp`, `list_tree` `$TARGET_DOCS_PATH/build-plans/`; on `fs`, `ls` `$TARGET_DOCS_HOME/build-plans/`, never the server — and, if an active plan covers this batch's roadmap feature, say the sprint is recorded on it when it runs — `/bp:build-plan <id>` offers it, and a planning run records the sprints it files (cite the plan as a reader URL per `${CLAUDE_PLUGIN_ROOT}/processes/docs-service.md`); if none does, suggest `/bp:build-plan-create "<feature>"`. Never write the plan from here.
 - The exact next command:
   ```
   /bp:issue-start $TARGET_NAME <PARENT>
