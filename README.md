@@ -15,6 +15,12 @@ In Claude Code:
 /plugin install bp@bp
 ```
 
+**Until the first release reaches `main`,** add the marketplace from the branch it's on now, then install as above:
+
+```
+/plugin marketplace add https://github.com/cecahn-llc/build-plans.git#plan/1-client-ready-bp
+```
+
 The commands then show up as `/bp:…`: `/bp:build-plan-create`, `/bp:build-plan`, `/bp:sprint-plan`, `/bp:issue-start`, `/bp:review`, `/bp:pr` and the rest.
 
 ## Set it up
@@ -41,7 +47,7 @@ If you're a client using `bp` as part of an engagement, you get help through tha
 
 ## How it's made
 
-Everything under `plugins/` and `.claude-plugin/` is generated from the author's own commands and published as a whole, except `/bp:setup` (`plugins/bp/commands/setup.md`) and its options file (`plugins/bp/options.json`), which are written here by hand. Don't send changes to the generated files. They're overwritten on the next release.
+Everything under `plugins/` and `.claude-plugin/` is generated from the author's own commands and published as a whole, except `/bp:setup` (`plugins/bp/commands/setup.md`) and its options file (`plugins/bp/options.json`), which are written here by hand, like this README, the LICENSE and the homepage (`index.html`). Don't send changes to the generated files. They're overwritten on the next release.
 
 ## License
 
