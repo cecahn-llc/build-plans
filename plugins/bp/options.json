@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "about": "The choices /bp:setup offers and the homepage's prompt builder renders. Written by hand in the build-plans repo; the config keys are a public contract and are never renamed.",
+  "settings": [
+    {
+      "key": "docs",
+      "config": "registry.<project>.docs_home",
+      "required": true,
+      "label": "Where your build-plan docs live",
+      "explain": "Build plans, their ledgers and decisions are markdown docs. This is the only thing bp needs.",
+      "choices": [
+        {
+          "value": "repo",
+          "label": "In the repo",
+          "explain": "A docs folder in the repo itself, committed with the code.",
+          "needs": "nothing",
+          "recommended": true
+        },
+        {
+          "value": "folder",
+          "label": "A local folder or Obsidian vault",
+          "explain": "Any folder on this machine, outside the repo.",
+          "needs": "the folder's path"
+        },
+        {
+          "value": "server",
+          "label": "A docs server",
+          "explain": "An MCP docs server, addressed as docs://<org>/<path>.",
+          "needs": "the server registered in Claude Code as an MCP server named docs"
+        },
+        {
+          "value": "other",
+          "label": "Something else",
+          "explain": "Describe it, and setup picks the closest of the three above.",
+          "needs": "a short description"
+        }
+      ]
+    },
+    {
+      "key": "screenshots",
+      "config": "capabilities.screenshots",
+      "required": false,
+      "label": "Review screenshots",
+      "explain": "The review's browser pass takes a screenshot per acceptance criterion.",
+      "choices": [
+        {
+          "value": "local",
+          "label": "Keep them on disk",
+          "explain": "Saved in the repo's ignored tmp/ folder and named by path.",
+          "needs": "nothing",
+          "recommended": true
+        },
+        {
+          "value": "r2",
+          "label": "Upload them to Cloudflare R2",
+          "explain": "Shareable links the PR can embed.",
+          "needs": "an R2 bucket and the repo's R2_* environment variables"
+        },
+        {
+          "value": "none",
+          "label": "Don't take them",
+          "explain": "The browser pass reports in words only.",
+          "needs": "nothing"
+        }
+      ]
+    },
+    {
+      "key": "previews",
+      "config": "capabilities.previews",
+      "required": false,
+      "label": "Per-plan previews",
+      "explain": "A preview deployment of the plan's branch, to test each sprint before it merges.",
+      "choices": [
+        {
+          "value": "none",
+          "label": "No previews",
+          "explain": "Sprints merge into the plan's branch and you test however you like: a local port, a tunnel, a teammate pulling the branch.",
+          "needs": "nothing",
+          "recommended": true
+        },
+        {
+          "value": "cloudflare",
+          "label": "Cloudflare previews",
+          "explain": "Each plan gets its own preview URL.",
+          "needs": "a Cloudflare API token and the repo's environments block in the registry"
+        }
+      ]
+    },
+    {
+      "key": "remote_control",
+      "config": "capabilities.remote_control",
+      "required": false,
+      "label": "Sprint threads in the Claude app",
+      "explain": "Each sprint runs as its own session. With Remote Control you drive them all from threads in the Claude app; without it, each is a terminal session you attach to.",
+      "choices": [
+        {
+          "value": true,
+          "label": "Remote Control threads",
+          "explain": "One Claude workspace drives every sprint, from your desk or your phone.",
+          "needs": "Claude Code with Remote Control, signed in to the Claude app",
+          "recommended": true
+        },
+        {
+          "value": false,
+          "label": "Plain terminal sessions",
+          "explain": "Each sprint is a tmux session you attach to.",
+          "needs": "tmux"
+        }
+      ]
+    }
+  ]
+}
