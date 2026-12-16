@@ -15,10 +15,11 @@ In Claude Code:
 /plugin install bp@bp
 ```
 
-**Until the first release reaches `main`,** add the marketplace from the branch it's on now, then install as above:
+**Installed before the first release?** Your marketplace is still pinned to the pre-release branch. Remove it, add it again, then install as above:
 
 ```
-/plugin marketplace add https://github.com/cecahn-llc/build-plans.git#plan/1-client-ready-bp
+/plugin marketplace remove bp
+/plugin marketplace add cecahn-llc/build-plans
 ```
 
 The commands then show up as `/bp:…`: `/bp:build-plan-create`, `/bp:build-plan`, `/bp:sprint-plan`, `/bp:issue-start`, `/bp:review`, `/bp:pr` and the rest.
