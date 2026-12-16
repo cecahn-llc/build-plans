@@ -27,9 +27,12 @@ for c in jq git gh python3; do command -v "$c" >/dev/null || echo "missing: $c";
 GCD="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
 REPO_PATH="$([ -n "$GCD" ] && cd "$(dirname "$GCD")" && pwd -P || true)"
 WORK_TREE="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+# target.sh matches the LOGICAL $PWD, so register the path as you reach it (/tmp, not /private/tmp)
+REL="$(git rev-parse --show-prefix 2>/dev/null || true)"; LTOP="${PWD%/}"; [ -z "$REL" ] || LTOP="${LTOP%/"${REL%/}"}"
+[ "$(cd "$LTOP" 2>/dev/null && pwd -P)" = "$WORK_TREE" ] && [ "$WORK_TREE" = "$REPO_PATH" ] && REPO_PATH="$LTOP" && WORK_TREE="$LTOP"
 REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
 INSTALLED="$(jq -r .version "$CLAUDE_PLUGIN_ROOT/.claude-plugin/plugin.json")"
-REG="$([ -f "$CONFIG" ] && jq -r '.registry // ""' "$CONFIG" || true)"
+REG="${CC_REGISTRY:-$([ -f "$CONFIG" ] && jq -r '.registry // ""' "$CONFIG" || true)}"   # an exported CC_REGISTRY wins, as in config.sh
 [ -n "$REG" ] || REG="~/.claude/bp/registry.json"            # an absent or empty registry → the default
 case "$REG" in "~/"*) REG="$HOME/${REG#\~/}" ;; esac
 # match a registered path loosely: ~, a trailing slash, or a symlinked spelling (/tmp vs /private/tmp)
@@ -43,7 +46,8 @@ else
   NAME="$(basename "${REPO_PATH:-.}")"
   # a different project already holds that key → never merge into it; use owner-name instead
   if [ -f "$REG" ] && jq -e --arg n "$NAME" '.[$n] != null' "$REG" >/dev/null 2>&1; then
-    NAME="$(printf '%s' "${REPO:-$NAME}" | tr '/' '-')"
+    NAME="$(printf '%s' "${REPO:-$NAME}" | tr '/' '-')"; B="$NAME"; i=2
+    while jq -e --arg n "$NAME" '.[$n] != null' "$REG" >/dev/null 2>&1; do NAME="$B-$i"; i=$((i+1)); done
   fi
 fi
 # written out by name: ${!v} is bash-only, and this may run in zsh
@@ -58,8 +62,9 @@ echo "config=$CONFIG registry=$REG repo=${REPO:-none} path=${REPO_PATH:-none} wo
 - **No `REPO_PATH`** → setup is per repo. Say to run it from inside the repo, and stop.
 - **No `REPO`** (no GitHub remote, or `gh` isn't signed in) → `bp` runs sprints as GitHub issues and PRs. Say so (`gh auth login`, or add the remote), and stop.
 - **`ENTRY` is set** → this repo is already registered, under the key `NAME`. A re-run updates that entry and never creates a duplicate.
-- **Another project already uses the folder's name** as its key → `NAME` is `owner-repo` instead, so its entry is never touched.
-- **`WORK_TREE` isn't `REPO_PATH`** (a worktree) → the registry still names the main checkout, but the docs folder and the workflow go into this work tree, on its branch. Say which.
+- **Another project already uses the folder's name** as its key → `NAME` is `owner-repo` instead (`owner-repo-2`, … if that's taken too), so no other entry is ever touched.
+- **`CC_REGISTRY` is exported** → it wins over the config's `registry`, exactly as `config.sh` does; say so, since setup writes the entry there.
+- **`WORK_TREE` isn't `REPO_PATH`** (a worktree) → the registry names the main checkout, and so does `docs_home`: build plans are read and written there, whatever branch the main checkout is on. The workflow goes into this work tree, on its branch. Say both.
 
 ## Step 1 — Is there a newer bp?
 
@@ -97,11 +102,12 @@ fi
 
 ```bash
 . "$(git rev-parse --absolute-git-dir)/bp-setup.env" || { echo "run Step 0 first"; exit 2; }
-jq -n --argjson e "$ENTRY" --slurpfile cfg "$CONFIG" --slurpfile o "$OPTS" '
+[ -f "$CONFIG" ] || echo '{}' > "${CFG_VIEW:=$(mktemp)}"
+jq -n --argjson e "$ENTRY" --slurpfile cfg "${CFG_VIEW:-$CONFIG}" --slurpfile o "$OPTS" '
   # what config.sh does with an absent key: screenshots local, previews none, remote_control false
   {screenshots: "local", previews: "none", remote_control: false} as $def |
   ($cfg[0].capabilities // {}) as $cap | ($cfg[0].setup.declined // {}) as $dec |
-  "Docs: \($e.docs_home // "not set")",
+  "Docs: \(if ($e.docs_home // "") == "" then "not set" else $e.docs_home end)",
   ($o[0].settings[] | select(.key != "docs") | . as $s
     | (if ($cap | has($s.key)) then $cap[$s.key] else $def[$s.key] end) as $v
     | ($s.choices | map(select(.value == $v)) | first) as $ch
@@ -110,7 +116,7 @@ jq -n --argjson e "$ENTRY" --slurpfile cfg "$CONFIG" --slurpfile o "$OPTS" '
 
 Then one AskUserQuestion: **Keep it as it is** (Recommended), or change **Docs**, **Screenshots**, **Previews** or **Remote Control**. Since one question holds at most four options, put the change options in the order the user is most likely to want, and *Other* covers the rest.
 
-- **Keep it** → still run Step 5's checks (the folder and the workflow exist), then Step 6. Write nothing else. **An entry with no `docs_home`** (shown as *Docs: not set*) can't be kept: ask the docs question (Step 3) first, then Step 4.
+- **Keep it** → run Step 4 with **no** values set: it changes no setting, and only fills in what's missing (a config file, its `registry`). Then Step 5's checks and Step 6. **An entry with no `docs_home`** (shown as *Docs: not set*) can't be kept: ask the docs question (Step 3) first, then Step 4.
 - **Changing Docs when plans already exist.** Before Step 4 writes a new `docs_home`, list the current home's `build-plans/` (on disk, `ls`; on a server, `list_tree`). Plans are found by listing that folder, so plans left behind disappear, and the next plan's id could reuse an old one whose branch is still on origin. If it holds any `<id>-<slug>/` folder, name them and ask: *Move them to the new location first* (Recommended: you move them, then re-run `/bp:setup`), or *Keep the current location*. Never switch with plans left behind.
 - **A change** → ask only that setting (Step 3's question for it), then Steps 4–6. The description in `$ARGUMENTS`, if any, also counts as a change request: apply what it settles, and ask about nothing else.
 
@@ -140,6 +146,10 @@ Fill the values, then run this. The values are `DOCS_HOME` (an absolute path or 
 ```bash
 . "$(git rev-parse --absolute-git-dir)/bp-setup.env" || { echo "run Step 0 first"; exit 2; }
 TODAY="$(date +%F)"
+# an entry needs a docs location: a new one without DOCS_HOME is never written
+if [ -z "${DOCS_HOME:-}" ] && [ -z "$([ -f "$REG" ] && jq -r --arg n "$NAME" '.[$n].docs_home // ""' "$REG")" ]; then
+  echo "STOP: no docs location yet — ask the docs question (Step 3), set DOCS_HOME, run this step again"; exit 2
+fi
 mkdir -p "$(dirname "$CONFIG")"
 [ -f "$CONFIG" ] || echo '{}' > "$CONFIG"
 CFG_NEW="$(mktemp)"
@@ -156,19 +166,20 @@ jq --arg reg "$REG" --arg shots "${SHOTS:-}" --arg prev "${PREVIEWS:-}" --arg rc
   | (if $rc    == "true"                  then del(.setup.declined.remote_control) else . end)
   | (if (.setup.declined? // {}) == {} then del(.setup.declined) else . end)
   | (if (.setup? // {}) == {} then del(.setup) else . end)' "$CONFIG" > "$CFG_NEW" && mv "$CFG_NEW" "$CONFIG"
-REG="$(jq -r .registry "$CONFIG")"; case "$REG" in "~/"*) REG="$HOME/${REG#\~/}" ;; esac
+[ -n "${CC_REGISTRY:-}" ] || { REG="$(jq -r .registry "$CONFIG")"; case "$REG" in "~/"*) REG="$HOME/${REG#\~/}" ;; esac; }
 mkdir -p "$(dirname "$REG")"; [ -f "$REG" ] || echo '{}' > "$REG"
 REG_NEW="$(mktemp)"
 jq --arg n "$NAME" --arg repo "$REPO" --arg path "$REPO_PATH" --arg docs "${DOCS_HOME:-}" '
   # an unset DOCS_HOME keeps the current docs_home: a capability-only change never erases it
-  .[$n] = ((.[$n] // {}) + {repo: $repo, path: $path, docs_home: (if $docs == "" then (.[$n].docs_home // "") else $docs end)})
+  # a found entry keeps its own path spelling; a new one gets the logical path
+  .[$n] = ((.[$n] // {}) + {repo: $repo, path: (.[$n].path // $path), docs_home: (if $docs == "" then (.[$n].docs_home // "") else $docs end)})
   | .[$n].profile = (.[$n].profile // "personal")' "$REG" > "$REG_NEW" && mv "$REG_NEW" "$REG"
 echo "config:"; jq '{registry, capabilities, setup}' "$CONFIG"
 echo "registry entry:"; jq --arg n "$NAME" '.[$n]' "$REG"
 [ -n "$(jq -r --arg n "$NAME" '.[$n].docs_home // ""' "$REG")" ] || echo "STOP: no docs_home — set DOCS_HOME and run this step again"
 ```
 
-- On a re-run with **Keep it**, skip this step entirely.
+- On a re-run with **Keep it**, run it with nothing set: it writes only what's missing.
 - On a change, set only the variable for the setting that changed. Leave `DOCS_HOME` unset unless docs is what changed: an unset one keeps the entry's current `docs_home`.
 - The registry update keeps every other field of the entry (a plan-branch prefix, environments, anything added by hand).
 
@@ -181,8 +192,9 @@ echo "registry entry:"; jq --arg n "$NAME" '.[$n]' "$REG"
 DOCS_HOME="$([ -f "$REG" ] && jq -r --arg n "$NAME" '.[$n].docs_home // ""' "$REG" || true)"
 case "$DOCS_HOME" in
   docs://*) echo "docs on a server: check its build-plans index (below)" ;;
-  /*) # docs in the repo are written into the tree you're working in; a folder outside it, where it is
-      case "$DOCS_HOME/" in "$REPO_PATH/"*) DIR="$WORK_TREE${DOCS_HOME#"$REPO_PATH"}" ;; *) DIR="$DOCS_HOME" ;; esac
+  /*) # where docs_home points: that's where every command reads and writes the plans
+      DIR="$DOCS_HOME"
+      [ "$WORK_TREE" = "$REPO_PATH" ] || echo "note: plans live in the main checkout ($DOCS_HOME), not this worktree"
       mkdir -p "$DIR/build-plans"
       if [ ! -f "$DIR/build-plans/index.md" ]; then
         # the template, with its leading comment stripped
@@ -223,7 +235,8 @@ else echo "close-on-merge workflow differs:"; diff -u "$WF" "$NEW"; fi
 ```bash
 . "$(git rev-parse --absolute-git-dir)/bp-setup.env" || { echo "run Step 0 first"; exit 2; }
 SCRIPTS="$CLAUDE_PLUGIN_ROOT/scripts"
-eval "$("$SCRIPTS/config.sh")" && eval "$("$SCRIPTS/target.sh" "$NAME")" \
+# capture, then eval: `eval "$(cmd)"` succeeds on empty output, so a failing cmd would still "resolve"
+C="$("$SCRIPTS/config.sh")" && eval "$C" && T="$("$SCRIPTS/target.sh" "$NAME")" && eval "$T" \
   && echo "resolves: $TARGET_NAME → $TARGET_REPO · docs $TARGET_DOCS_BACKEND at $TARGET_DOCS_HOME · screenshots $CC_SCREENSHOTS · previews $CC_PREVIEWS · remote control $CC_REMOTE_CONTROL"
 ```
 
