@@ -6,7 +6,7 @@ It's the same workflow I use every day, published as it is.
 
 ## Install
 
-You need [Claude Code](https://docs.claude.com/en/docs/claude-code), `git`, the GitHub CLI (`gh`, signed in), `jq` and `python3`.
+You need [Claude Code](https://docs.claude.com/en/docs/claude-code), `git`, the GitHub CLI (`gh`, signed in), `jq`, `python3` and `tmux`.
 
 In Claude Code:
 

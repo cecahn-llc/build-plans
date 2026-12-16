@@ -97,7 +97,7 @@
           "value": true,
           "label": "Remote Control threads",
           "explain": "One Claude workspace drives every sprint, from your desk or your phone.",
-          "needs": "Claude Code with Remote Control, signed in to the Claude app",
+          "needs": "Claude Code with Remote Control, signed in to the Claude app, and tmux",
           "recommended": true
         },
         {

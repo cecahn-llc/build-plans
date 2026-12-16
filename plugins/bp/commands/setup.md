@@ -21,16 +21,19 @@ It writes three things and nothing else:
 ```bash
 OPTS="${CLAUDE_PLUGIN_ROOT:?run this through the installed bp plugin}/options.json"
 CONFIG="${CC_CONFIG:-$HOME/.claude/cc.config.json}"
-for c in jq git gh python3; do command -v "$c" >/dev/null || echo "missing: $c"; done
+for c in jq git gh python3 tmux; do command -v "$c" >/dev/null || echo "missing: $c"; done
 # The registry names the main checkout, even when this runs in a git worktree (REPO_PATH);
 # files setup writes into the repo go in the tree you're working in (WORK_TREE).
-GCD="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-REPO_PATH="$([ -n "$GCD" ] && cd "$(dirname "$GCD")" && pwd -P || true)"
 WORK_TREE="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+# the main worktree is the first one git lists (right for submodules and bare+worktree layouts too)
+MAIN="$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"
+[ -n "$MAIN" ] && [ -e "$MAIN/.git" ] || MAIN="$WORK_TREE"   # a bare repo or a submodule's modules dir has no .git
+REPO_PATH="$([ -n "$MAIN" ] && cd "$MAIN" && pwd -P || true)"
 # target.sh matches the LOGICAL $PWD, so register the path as you reach it (/tmp, not /private/tmp)
 REL="$(git rev-parse --show-prefix 2>/dev/null || true)"; LTOP="${PWD%/}"; [ -z "$REL" ] || LTOP="${LTOP%/"${REL%/}"}"
 [ "$(cd "$LTOP" 2>/dev/null && pwd -P)" = "$WORK_TREE" ] && [ "$WORK_TREE" = "$REPO_PATH" ] && REPO_PATH="$LTOP" && WORK_TREE="$LTOP"
-REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
+# origin, never whatever gh would default to (a fork's upstream)
+REPO="$(gh repo view "$(git remote get-url origin 2>/dev/null)" --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
 INSTALLED="$(jq -r .version "$CLAUDE_PLUGIN_ROOT/.claude-plugin/plugin.json")"
 REG="${CC_REGISTRY:-$([ -f "$CONFIG" ] && jq -r '.registry // ""' "$CONFIG" || true)}"   # an exported CC_REGISTRY wins, as in config.sh
 [ -n "$REG" ] || REG="~/.claude/bp/registry.json"            # an absent or empty registry → the default
@@ -58,9 +61,9 @@ STATE="$(git rev-parse --absolute-git-dir)/bp-setup.env"
 echo "config=$CONFIG registry=$REG repo=${REPO:-none} path=${REPO_PATH:-none} work_tree=${WORK_TREE:-none} name=$NAME installed=$INSTALLED entry=${ENTRY:-none}"
 ```
 
-- **A missing tool** → name it, say `bp` needs it, and stop.
+- **A missing tool** → name it, say `bp` needs it, and stop. (`tmux` too: every sprint session runs in one, with Remote Control or without.)
 - **No `REPO_PATH`** → setup is per repo. Say to run it from inside the repo, and stop.
-- **No `REPO`** (no GitHub remote, or `gh` isn't signed in) → `bp` runs sprints as GitHub issues and PRs. Say so (`gh auth login`, or add the remote), and stop.
+- **No `REPO`** (no GitHub `origin`, or `gh` isn't signed in) → `bp` runs sprints as GitHub issues and PRs. Say so (`gh auth login`, or add the remote), and stop. `REPO` is always `origin`'s repo: in a fork, sprints go to your fork, never upstream.
 - **`ENTRY` is set** → this repo is already registered, under the key `NAME`. A re-run updates that entry and never creates a duplicate.
 - **Another project already uses the folder's name** as its key → `NAME` is `owner-repo` instead (`owner-repo-2`, … if that's taken too), so no other entry is ever touched.
 - **`CC_REGISTRY` is exported** → it wins over the config's `registry`, exactly as `config.sh` does; say so, since setup writes the entry there.
@@ -173,6 +176,8 @@ jq --arg n "$NAME" --arg repo "$REPO" --arg path "$REPO_PATH" --arg docs "${DOCS
   # an unset DOCS_HOME keeps the current docs_home: a capability-only change never erases it
   # a found entry keeps its own path spelling; a new one gets the logical path
   .[$n] = ((.[$n] // {}) + {repo: $repo, path: (.[$n].path // $path), docs_home: (if $docs == "" then (.[$n].docs_home // "") else $docs end)})
+  # parallel lanes and /bp:worktree-start need a worktree folder; default it beside the repo
+  | .[$n].worktree_parent = (.[$n].worktree_parent // ((.[$n].path | sub("/+$"; "")) + "-worktrees"))
   | .[$n].profile = (.[$n].profile // "personal")' "$REG" > "$REG_NEW" && mv "$REG_NEW" "$REG"
 echo "config:"; jq '{registry, capabilities, setup}' "$CONFIG"
 echo "registry entry:"; jq --arg n "$NAME" '.[$n]' "$REG"
@@ -235,8 +240,11 @@ else echo "close-on-merge workflow differs:"; diff -u "$WF" "$NEW"; fi
 ```bash
 . "$(git rev-parse --absolute-git-dir)/bp-setup.env" || { echo "run Step 0 first"; exit 2; }
 SCRIPTS="$CLAUDE_PLUGIN_ROOT/scripts"
-# capture, then eval: `eval "$(cmd)"` succeeds on empty output, so a failing cmd would still "resolve"
+# capture, then eval: `eval "$(cmd)"` succeeds on empty output, so a failing cmd would still "resolve".
+# Then resolve the way every command does, from the work tree with no name, and require the same entry.
 C="$("$SCRIPTS/config.sh")" && eval "$C" && T="$("$SCRIPTS/target.sh" "$NAME")" && eval "$T" \
+  && { HERE="$(cd "$WORK_TREE" && T2="$("$SCRIPTS/target.sh" 2>/dev/null)" && eval "$T2" && echo "$TARGET_NAME")" || true; } \
+  && { [ "$HERE" = "$NAME" ] || { echo "FAIL: from $WORK_TREE the commands resolve to '${HERE:-nothing}', not $NAME"; false; }; } \
   && echo "resolves: $TARGET_NAME → $TARGET_REPO · docs $TARGET_DOCS_BACKEND at $TARGET_DOCS_HOME · screenshots $CC_SCREENSHOTS · previews $CC_PREVIEWS · remote control $CC_REMOTE_CONTROL"
 ```
 
